@@ -76,27 +76,27 @@ describe("parseFormDataFromSearch", () => {
 
   it("hydrates the start date from the query string", () => {
     const form = parseFormDataFromSearch("?startDate=2026-01-15");
-    expect(form.startDate.getFullYear()).toBe(2026);
-    expect(form.startDate.getMonth()).toBe(0);
-    expect(form.startDate.getDate()).toBe(15);
+    expect(form.startDate.year).toBe(2026);
+    expect(form.startDate.month).toBe(1);
+    expect(form.startDate.day).toBe(15);
   });
 
   it("falls back to the default start date for an impossible calendar date", () => {
     const defaults = getDefaultFormData();
     const form = parseFormDataFromSearch("?startDate=2026-02-31");
-    expect(form.startDate.getTime()).toBe(defaults.startDate.getTime());
+    expect(form.startDate.equals(defaults.startDate)).toBe(true);
   });
 
   it("falls back to the default start date for a malformed date", () => {
     const defaults = getDefaultFormData();
     const form = parseFormDataFromSearch("?startDate=15-01-2026");
-    expect(form.startDate.getTime()).toBe(defaults.startDate.getTime());
+    expect(form.startDate.equals(defaults.startDate)).toBe(true);
   });
 
   it("keeps the same start date across parses on the same day", () => {
     const first = parseFormDataFromSearch("");
     const second = parseFormDataFromSearch("");
-    expect(first.startDate.getTime()).toBe(second.startDate.getTime());
+    expect(first.startDate.equals(second.startDate)).toBe(true);
   });
 
   it("reads the legacy adjustment param name", () => {

@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { FormData } from "./urlState";
 
 export const positionSchema = z.object({
-  date: z.date(),
+  date: z.instanceof(Temporal.PlainDate),
   partialBalance: z.number(),
   monthlyContribution: z.number(),
   annualContribution: z.number(),
@@ -50,11 +50,9 @@ function resolveAnnualContribution({
   return amount;
 }
 
-const addMonths = (date: Date, months: number): Date => {
-  const next = new Date(date);
-  next.setMonth(next.getMonth() + months);
-  return next;
-};
+function toMonthIndex(date: Temporal.PlainDate): number {
+  return date.month - 1;
+}
 
 export function buildPositions(formData: FormData): Position[] {
   const {
@@ -78,7 +76,7 @@ export function buildPositions(formData: FormData): Position[] {
   ];
   for (let index = 0; index < termInMonths; index++) {
     const previous = positions[index];
-    const date = addMonths(previous.date, 1);
+    const date = startDate.add({ months: index + 1 });
     const partialBalance =
       (previous.partialBalance +
         previous.monthlyContribution +
@@ -89,13 +87,13 @@ export function buildPositions(formData: FormData): Position[] {
       partialBalance,
       monthlyContribution: resolveMonthlyContribution({
         previous: previous.monthlyContribution,
-        month: date.getMonth(),
+        month: toMonthIndex(date),
         adjustmentMonth: monthlyContributionAdjustmentMonth,
         adjustment: monthlyContributionAdjustment,
       }),
       annualContribution: resolveAnnualContribution({
         amount: annualContribution,
-        month: date.getMonth(),
+        month: toMonthIndex(date),
         contributionMonth: annualContributionMonth,
       }),
     });

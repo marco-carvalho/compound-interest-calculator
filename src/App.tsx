@@ -14,16 +14,18 @@ import {
 } from "./urlState";
 import { readStoredTheme, storeTheme } from "./theme";
 
-const formatMonthYear = (date: Date): string => {
-  const month = date.toLocaleDateString(navigator.language, { month: "short" });
-  const year = String(date.getFullYear()).slice(-2);
+const formatMonthYear = (date: Temporal.PlainDate): string => {
+  const month = date
+    .toLocaleString(navigator.language, { month: "short" })
+    .toLowerCase();
+  const year = String(date.year).slice(-2);
   return `${month}/${year}`;
 };
 
-const monthNames = Array.from({ length: 12 }, (_, i) =>
-  new Date(2000, i, 1).toLocaleDateString(navigator.language, {
-    month: "long",
-  }),
+const monthNames = Array.from({ length: 12 }, (_, index) =>
+  Temporal.PlainDate.from({ year: 2000, month: index + 1, day: 1 })
+    .toLocaleString(navigator.language, { month: "long" })
+    .toLowerCase(),
 );
 
 const iconButtonClassName =

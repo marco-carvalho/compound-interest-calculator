@@ -13,7 +13,7 @@ const termSchema = z.number().int().min(0).max(MAX_TERM_IN_MONTHS);
 const returnInputModeSchema = z.enum(["monthly", "annual"]);
 
 export const formDataSchema = z.object({
-  startDate: z.date(),
+  startDate: z.instanceof(Temporal.PlainDate),
   initialValue: nonNegativeSchema,
   monthlyContribution: nonNegativeSchema,
   monthlyContributionAdjustment: adjustmentSchema,
@@ -63,9 +63,8 @@ export function clampTermInMonths(termInMonths: number): number {
   return Math.min(Math.max(Math.round(termInMonths), 0), MAX_TERM_IN_MONTHS);
 }
 
-function startOfToday(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+function startOfToday(): Temporal.PlainDate {
+  return Temporal.Now.plainDateISO();
 }
 
 export function getDefaultFormData(): FormData {
@@ -89,31 +88,13 @@ const finiteNumberFromSearch = z
   .transform((raw) => Number(raw))
   .pipe(z.number());
 
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-export function formatDateParam(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 const dateFromSearch = z.string().transform((raw, ctx) => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-  if (!match) {
+  try {
+    return Temporal.PlainDate.from(raw);
+  } catch {
     ctx.addIssue({ code: "custom", message: "invalid date" });
     return z.NEVER;
   }
-  const [, year, month, day] = match.map(Number);
-  const date = new Date(year, month - 1, day);
-  const isExactDate =
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day;
-  if (!isExactDate) {
-    ctx.addIssue({ code: "custom", message: "invalid date" });
-    return z.NEVER;
-  }
-  return date;
 });
 
 function createSearchSchema(defaults: FormData) {
@@ -201,8 +182,8 @@ export function parseFormDataFromSearch(search: string): FormData {
 export function serializeFormData(form: FormData): string {
   const defaults = getDefaultFormData();
   const params = new URLSearchParams();
-  if (form.startDate.getTime() !== defaults.startDate.getTime()) {
-    params.set("startDate", formatDateParam(form.startDate));
+  if (form.startDate.toString() !== defaults.startDate.toString()) {
+    params.set("startDate", form.startDate.toString());
   }
   NUMERIC_FIELDS.forEach((field) => {
     if (form[field] !== defaults[field]) {

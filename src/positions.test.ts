@@ -6,14 +6,21 @@ function makeForm(overrides: Partial<FormData>): FormData {
   return { ...getDefaultFormData(), ...overrides };
 }
 
-function monthsOf(positions: { date: Date }[]): number[] {
-  return positions.map((position) => position.date.getMonth());
+function monthIndexOf(date: Temporal.PlainDate): number {
+  return date.month - 1;
+}
+
+function monthsOf(positions: { date: Temporal.PlainDate }[]): number[] {
+  return positions.map((position) => monthIndexOf(position.date));
 }
 
 describe("buildPositions", () => {
   it("starts with the initial value and no contributions applied", () => {
     const positions = buildPositions(
-      makeForm({ startDate: new Date(2026, 0, 15), termInMonths: 0 }),
+      makeForm({
+        startDate: Temporal.PlainDate.from({ year: 2026, month: 1, day: 15 }),
+        termInMonths: 0,
+      }),
     );
     expect(positions).toHaveLength(1);
     expect(positions[0].partialBalance).toBe(1000000);
@@ -25,9 +32,42 @@ describe("buildPositions", () => {
   });
 
   it("keeps the start date as the first row date", () => {
-    const startDate = new Date(2026, 4, 10);
+    const startDate = Temporal.PlainDate.from({
+      year: 2026,
+      month: 5,
+      day: 10,
+    });
     const positions = buildPositions(makeForm({ startDate, termInMonths: 3 }));
-    expect(positions[0].date.getTime()).toBe(startDate.getTime());
+    expect(positions[0].date.equals(startDate)).toBe(true);
+  });
+
+  it("returns to the original day after a short month", () => {
+    const positions = buildPositions(
+      makeForm({
+        startDate: Temporal.PlainDate.from("2026-01-31"),
+        termInMonths: 3,
+      }),
+    );
+    expect(positions.map((position) => position.date.toString())).toEqual([
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-31",
+      "2026-04-30",
+    ]);
+  });
+
+  it("clamps to the last day of February in a leap year", () => {
+    const positions = buildPositions(
+      makeForm({
+        startDate: Temporal.PlainDate.from("2028-01-31"),
+        termInMonths: 2,
+      }),
+    );
+    expect(positions.map((position) => position.date.toString())).toEqual([
+      "2028-01-31",
+      "2028-02-29",
+      "2028-03-31",
+    ]);
   });
 });
 
@@ -35,7 +75,7 @@ describe("monthly contribution adjustment", () => {
   it("applies the adjustment only in the configured month", () => {
     const positions = buildPositions(
       makeForm({
-        startDate: new Date(2026, 0, 1),
+        startDate: Temporal.PlainDate.from({ year: 2026, month: 1, day: 1 }),
         termInMonths: 24,
         monthlyContribution: 1000,
         monthlyContributionAdjustment: 0.1,
@@ -46,10 +86,10 @@ describe("monthly contribution adjustment", () => {
       }),
     );
     const mayPositions = positions.filter(
-      (position) => position.date.getMonth() === 5,
+      (position) => monthIndexOf(position.date) === 5,
     );
     const junePositions = positions.filter(
-      (position) => position.date.getMonth() === 6,
+      (position) => monthIndexOf(position.date) === 6,
     );
     expect(mayPositions[0].monthlyContribution).toBeCloseTo(1100, 6);
     expect(junePositions[0].monthlyContribution).toBeCloseTo(1100, 6);
@@ -58,7 +98,7 @@ describe("monthly contribution adjustment", () => {
   it("does not adjust in the last month of the year unless configured there", () => {
     const positions = buildPositions(
       makeForm({
-        startDate: new Date(2026, 0, 1),
+        startDate: Temporal.PlainDate.from({ year: 2026, month: 1, day: 1 }),
         termInMonths: 12,
         monthlyContribution: 1000,
         monthlyContributionAdjustment: 0.1,
@@ -70,7 +110,7 @@ describe("monthly contribution adjustment", () => {
     );
     const december = positions.find(
       (position) =>
-        position.date.getMonth() === 11 && position.date.getFullYear() === 2026,
+        monthIndexOf(position.date) === 11 && position.date.year === 2026,
     );
     expect(december?.monthlyContribution).toBeCloseTo(1100, 6);
   });
@@ -78,7 +118,7 @@ describe("monthly contribution adjustment", () => {
   it("only adjusts once per year", () => {
     const positions = buildPositions(
       makeForm({
-        startDate: new Date(2026, 0, 1),
+        startDate: Temporal.PlainDate.from({ year: 2026, month: 1, day: 1 }),
         termInMonths: 36,
         monthlyContribution: 1000,
         monthlyContributionAdjustment: 0.1,
@@ -89,7 +129,7 @@ describe("monthly contribution adjustment", () => {
       }),
     );
     const aprilPositions = positions.filter(
-      (position) => position.date.getMonth() === 3,
+      (position) => monthIndexOf(position.date) === 3,
     );
     expect(aprilPositions).toHaveLength(3);
     expect(aprilPositions[0].monthlyContribution).toBeCloseTo(1100, 6);
@@ -100,7 +140,7 @@ describe("monthly contribution adjustment", () => {
   it("keeps the contribution flat for a zero adjustment", () => {
     const positions = buildPositions(
       makeForm({
-        startDate: new Date(2026, 0, 1),
+        startDate: Temporal.PlainDate.from({ year: 2026, month: 1, day: 1 }),
         termInMonths: 24,
         monthlyContribution: 1000,
         monthlyContributionAdjustment: 0,
@@ -118,7 +158,7 @@ describe("monthly contribution adjustment", () => {
   it("adjusts in December of each year when configured for December", () => {
     const positions = buildPositions(
       makeForm({
-        startDate: new Date(2026, 0, 1),
+        startDate: Temporal.PlainDate.from({ year: 2026, month: 1, day: 1 }),
         termInMonths: 23,
         monthlyContribution: 1000,
         monthlyContributionAdjustment: 0.1,
@@ -129,7 +169,7 @@ describe("monthly contribution adjustment", () => {
       }),
     );
     const decemberPositions = positions.filter(
-      (position) => position.date.getMonth() === 11,
+      (position) => monthIndexOf(position.date) === 11,
     );
     expect(
       decemberPositions.map((position) =>
@@ -142,7 +182,7 @@ describe("monthly contribution adjustment", () => {
     for (let month = 0; month < 12; month++) {
       const positions = buildPositions(
         makeForm({
-          startDate: new Date(2026, 0, 1),
+          startDate: Temporal.PlainDate.from({ year: 2026, month: 1, day: 1 }),
           termInMonths: 12,
           monthlyContributionAdjustmentMonth: month,
           monthlyContributionAdjustment: 0.5,
@@ -161,7 +201,7 @@ describe("annual contribution month", () => {
   it("places the annual contribution only in the configured month", () => {
     const positions = buildPositions(
       makeForm({
-        startDate: new Date(2026, 0, 1),
+        startDate: Temporal.PlainDate.from({ year: 2026, month: 1, day: 1 }),
         termInMonths: 24,
         annualContribution: 12000,
         annualContributionMonth: 8,
@@ -172,7 +212,7 @@ describe("annual contribution month", () => {
     );
     expect(contributed).toHaveLength(2);
     expect(
-      contributed.every((position) => position.date.getMonth() === 8),
+      contributed.every((position) => monthIndexOf(position.date) === 8),
     ).toBe(true);
   });
 
