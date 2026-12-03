@@ -6,9 +6,9 @@ const MONTHS_PER_YEAR = 12;
 const MONTH_INDEX_MAX = 11;
 
 const monthIndexSchema = z.number().int().min(0).max(MONTH_INDEX_MAX);
-const nonNegativeSchema = z.number().finite().min(0);
-const adjustmentSchema = z.number().finite().min(-1);
-const returnSchema = z.number().finite().min(-1);
+const nonNegativeSchema = z.number().min(0);
+const adjustmentSchema = z.number().min(-1);
+const returnSchema = z.number().min(-1);
 const termSchema = z.number().int().min(0).max(MAX_TERM_IN_MONTHS);
 const returnInputModeSchema = z.enum(["monthly", "annual"]);
 
@@ -87,7 +87,7 @@ export function getDefaultFormData(): FormData {
 const finiteNumberFromSearch = z
   .string()
   .transform((raw) => Number(raw))
-  .pipe(z.number().finite());
+  .pipe(z.number());
 
 function pad(value: number): string {
   return String(value).padStart(2, "0");

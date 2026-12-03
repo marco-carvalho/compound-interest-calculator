@@ -1,14 +1,19 @@
 import { useId } from "react";
 import * as Label from "@radix-ui/react-label";
 import * as Select from "@radix-ui/react-select";
+import { z } from "zod";
 
-interface SelectComponentProps {
-  label: string;
-  value: number;
-  disabled?: boolean;
-  options: string[];
-  onChange: (value: number) => void;
-}
+const selectComponentPropsSchema = z.object({
+  label: z.string(),
+  value: z.number(),
+  disabled: z.boolean().optional(),
+  options: z.array(z.string()),
+  onChange: z.custom<(value: number) => void>(
+    (value) => typeof value === "function",
+  ),
+});
+
+type SelectComponentProps = z.infer<typeof selectComponentPropsSchema>;
 
 function SelectComponent({
   label,

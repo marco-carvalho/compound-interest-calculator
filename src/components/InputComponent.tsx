@@ -1,18 +1,23 @@
 import { useId } from "react";
 import type { ChangeEvent } from "react";
 import * as Label from "@radix-ui/react-label";
+import { z } from "zod";
 
-interface InputComponentProps {
-  label: string;
-  value: number;
-  disabled?: boolean;
-  type?: string;
-  placeholder?: string;
-  step?: string;
-  min?: string;
-  max?: string;
-  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
-}
+const inputComponentPropsSchema = z.object({
+  label: z.string(),
+  value: z.number(),
+  disabled: z.boolean().optional(),
+  type: z.string().optional(),
+  placeholder: z.string().optional(),
+  step: z.string().optional(),
+  min: z.string().optional(),
+  max: z.string().optional(),
+  onChange: z.custom<(e: ChangeEvent<HTMLInputElement>) => void>(
+    (value) => typeof value === "function",
+  ),
+});
+
+type InputComponentProps = z.infer<typeof inputComponentPropsSchema>;
 
 function InputComponent({
   label,
