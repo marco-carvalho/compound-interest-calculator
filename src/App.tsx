@@ -1,7 +1,13 @@
-import { useState, useMemo, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import InputComponent from "./components/InputComponent";
 import SelectComponent from "./components/SelectComponent";
+import type { FormData } from "./urlState";
+import {
+  annualReturnFrom,
+  monthlyReturnFrom,
+  useFormUrlState,
+} from "./urlState";
 
 const addMonths = (date: Date, months: number): Date => {
   const next = new Date(date);
@@ -24,31 +30,76 @@ const monthNames = Array.from({ length: 12 }, (_, i) =>
 const iconButtonClassName =
   "flex items-center justify-center p-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-gray-50 dark:focus:ring-offset-gray-900";
 
-function CompoundInterestCalculator() {
-  const [initialValue, setInitialValue] = useState<number>(1000000);
-  const [monthlyContribution, setMonthlyContribution] = useState<number>(10000);
-  const [
-    annualMonthlyContributionAdjustment,
-    setAnnualMonthlyContributionAdjustment,
-  ] = useState<number>(0.1);
-  const [annualContribution, setAnnualContribution] = useState<number>(0);
-  const [annualContributionMonth, setAnnualContributionMonth] =
-    useState<number>(2);
-  const [
-    annualYearlyContributionAdjustment,
-    setAnnualYearlyContributionAdjustment,
-  ] = useState<number>(0.1);
-  const [monthlyReturn, setMonthlyReturn] = useState<number>(0.01);
-  const [annualReturn, setAnnualReturn] = useState<number>(0.12682503013196977);
-  const [termInMonths, setTermInMonths] = useState<number>(120);
-  const [termInYears, setTermInYears] = useState<number>(10);
+interface Position {
+  date: Date;
+  partialBalance: number;
+  monthlyContribution: number;
+  annualContribution: number;
+}
 
+function buildPositions(formData: FormData): Position[] {
+  const {
+    initialValue,
+    monthlyContribution,
+    annualMonthlyContributionAdjustment,
+    annualContribution,
+    annualContributionMonth,
+    monthlyReturn,
+    termInMonths,
+  } = formData;
+  const positions: Position[] = [
+    {
+      date: new Date(),
+      partialBalance: initialValue,
+      monthlyContribution,
+      annualContribution: 0,
+    },
+  ];
+  for (let index = 0; index < termInMonths; index++) {
+    const previous = positions[index];
+    const date = addMonths(previous.date, 1);
+    const partialBalance =
+      (previous.partialBalance +
+        previous.monthlyContribution +
+        (previous.annualContribution || 0)) *
+      (1 + monthlyReturn);
+    const currentMonthlyContribution =
+      previous.date.getFullYear() === date.getFullYear()
+        ? previous.monthlyContribution
+        : previous.monthlyContribution *
+          (1 + annualMonthlyContributionAdjustment);
+    positions.push({
+      date,
+      partialBalance,
+      monthlyContribution: currentMonthlyContribution,
+      annualContribution:
+        annualContribution > 0 && date.getMonth() === annualContributionMonth
+          ? annualContribution
+          : 0,
+    });
+  }
+  return positions;
+}
+
+function formatToCurrency(value: number | null) {
+  if (!value) {
+    return null;
+  }
+  return value.toLocaleString(navigator.language, {
+    notation: "compact",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function CompoundInterestCalculator() {
   const [isDark, setIsDark] = useState<boolean>(
     () =>
       typeof document !== "undefined" &&
       document.documentElement.classList.contains("dark"),
   );
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
+  const { formData, updateFields } = useFormUrlState();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
@@ -58,69 +109,30 @@ function CompoundInterestCalculator() {
     );
   }, [isDark]);
 
-  const formatToCurrency = (value: number | null) => {
-    if (!value) {
-      return null;
-    }
-    return value.toLocaleString(navigator.language, {
-      notation: "compact",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  };
+  const positions = useMemo(() => buildPositions(formData), [formData]);
 
-  const positions = useMemo(() => {
-    const positions: {
-      date: Date;
-      partialBalance: number;
-      monthlyContribution: number;
-      annualContribution: number;
-    }[] = [];
-    positions.push({
-      date: new Date(),
-      partialBalance: initialValue,
-      monthlyContribution: monthlyContribution,
-      annualContribution: 0,
+  const setMonthlyReturn = (value: number) =>
+    updateFields({
+      returnInputMode: "monthly",
+      monthlyReturn: value,
+      annualReturn: annualReturnFrom(value),
     });
-    for (let i = 0; i < termInMonths; i++) {
-      const date = addMonths(positions[i].date, 1);
-      const partialBalance =
-        (positions[i].partialBalance +
-          positions[i].monthlyContribution +
-          (positions[i].annualContribution || 0)) *
-        (1 + monthlyReturn);
-      let currentMonthlyContribution: number;
-      if (positions[i].date.getFullYear() === date.getFullYear()) {
-        currentMonthlyContribution = positions[i].monthlyContribution;
-      } else {
-        currentMonthlyContribution =
-          positions[i].monthlyContribution *
-          (1 + annualMonthlyContributionAdjustment);
-      }
-      const position = {
-        date,
-        partialBalance,
-        monthlyContribution: currentMonthlyContribution,
-        annualContribution: 0,
-      };
-      if (
-        annualContribution > 0 &&
-        date.getMonth() === annualContributionMonth
-      ) {
-        position.annualContribution = annualContribution;
-      }
-      positions.push(position);
-    }
-    return positions;
-  }, [
-    initialValue,
-    monthlyContribution,
-    annualMonthlyContributionAdjustment,
-    annualContribution,
-    annualContributionMonth,
-    monthlyReturn,
-    termInMonths,
-  ]);
+
+  const setAnnualReturn = (value: number) =>
+    updateFields({
+      returnInputMode: "annual",
+      annualReturn: value,
+      monthlyReturn: monthlyReturnFrom(value),
+    });
+
+  const setTermInMonths = (value: number) =>
+    updateFields({ termInMonths: Math.round(value) });
+
+  const setTermInYears = (value: number) =>
+    updateFields({ termInMonths: Math.round(value * 12) });
+
+  const termInYears = Number((formData.termInMonths / 12).toFixed(2));
+  const hasAnnualContribution = formData.annualContribution > 0;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 font-mono">
@@ -219,8 +231,10 @@ function CompoundInterestCalculator() {
                 <div className="px-4 py-4">
                   <InputComponent
                     label="Initial Value (in $)"
-                    value={initialValue}
-                    onChange={(e) => setInitialValue(Number(e.target.value))}
+                    value={formData.initialValue}
+                    onChange={(e) =>
+                      updateFields({ initialValue: Number(e.target.value) })
+                    }
                     type="number"
                     placeholder="e.g.: 15000"
                     step="1000"
@@ -233,9 +247,11 @@ function CompoundInterestCalculator() {
                   </h3>
                   <InputComponent
                     label="Value (in $)"
-                    value={monthlyContribution}
+                    value={formData.monthlyContribution}
                     onChange={(e) =>
-                      setMonthlyContribution(Number(e.target.value))
+                      updateFields({
+                        monthlyContribution: Number(e.target.value),
+                      })
                     }
                     type="number"
                     placeholder="e.g.: 2200"
@@ -243,11 +259,13 @@ function CompoundInterestCalculator() {
                   />
                   <InputComponent
                     label="Annual Adjustment"
-                    value={annualMonthlyContributionAdjustment}
+                    value={formData.annualMonthlyContributionAdjustment}
                     onChange={(e) =>
-                      setAnnualMonthlyContributionAdjustment(
-                        Number(e.target.value),
-                      )
+                      updateFields({
+                        annualMonthlyContributionAdjustment: Number(
+                          e.target.value,
+                        ),
+                      })
                     }
                     type="number"
                     placeholder="e.g.: 0.1"
@@ -261,9 +279,11 @@ function CompoundInterestCalculator() {
                   </h3>
                   <InputComponent
                     label="Value (in $)"
-                    value={annualContribution}
+                    value={formData.annualContribution}
                     onChange={(e) =>
-                      setAnnualContribution(Number(e.target.value))
+                      updateFields({
+                        annualContribution: Number(e.target.value),
+                      })
                     }
                     type="number"
                     placeholder="e.g.: 100000"
@@ -271,23 +291,27 @@ function CompoundInterestCalculator() {
                   />
                   <SelectComponent
                     label="Month"
-                    value={annualContributionMonth}
-                    onChange={setAnnualContributionMonth}
+                    value={formData.annualContributionMonth}
+                    onChange={(value) =>
+                      updateFields({ annualContributionMonth: value })
+                    }
                     options={monthNames}
-                    disabled={annualContribution === 0}
+                    disabled={!hasAnnualContribution}
                   />
                   <InputComponent
                     label="Annual Adjustment"
-                    value={annualYearlyContributionAdjustment}
+                    value={formData.annualYearlyContributionAdjustment}
                     onChange={(e) =>
-                      setAnnualYearlyContributionAdjustment(
-                        Number(e.target.value),
-                      )
+                      updateFields({
+                        annualYearlyContributionAdjustment: Number(
+                          e.target.value,
+                        ),
+                      })
                     }
                     type="number"
                     placeholder="e.g.: 0.1"
                     step="0.1"
-                    disabled={annualContribution === 0}
+                    disabled={!hasAnnualContribution}
                   />
                 </div>
 
@@ -297,24 +321,16 @@ function CompoundInterestCalculator() {
                   </h3>
                   <InputComponent
                     label="Monthly"
-                    value={monthlyReturn}
-                    onChange={(e) => {
-                      const value = Number(e.target.value);
-                      setMonthlyReturn(value);
-                      setAnnualReturn(Math.pow(1 + value, 12) - 1);
-                    }}
+                    value={formData.monthlyReturn}
+                    onChange={(e) => setMonthlyReturn(Number(e.target.value))}
                     type="number"
                     placeholder="e.g.: 0.005"
                     step="0.001"
                   />
                   <InputComponent
                     label="Annual"
-                    value={annualReturn}
-                    onChange={(e) => {
-                      const value = Number(e.target.value);
-                      setAnnualReturn(value);
-                      setMonthlyReturn(Math.pow(1 + value, 1 / 12) - 1);
-                    }}
+                    value={formData.annualReturn}
+                    onChange={(e) => setAnnualReturn(Number(e.target.value))}
                     type="number"
                     placeholder="e.g.: 0.06"
                     step="0.01"
@@ -327,23 +343,15 @@ function CompoundInterestCalculator() {
                   </h3>
                   <InputComponent
                     label="Months"
-                    value={termInMonths}
-                    onChange={(e) => {
-                      const value = Number(e.target.value);
-                      setTermInMonths(value);
-                      setTermInYears(Number((value / 12).toFixed(2)));
-                    }}
+                    value={formData.termInMonths}
+                    onChange={(e) => setTermInMonths(Number(e.target.value))}
                     type="number"
                     placeholder="e.g.: 108"
                   />
                   <InputComponent
                     label="Years"
                     value={termInYears}
-                    onChange={(e) => {
-                      const value = Number(e.target.value);
-                      setTermInYears(value);
-                      setTermInMonths(Number((value * 12).toFixed(0)));
-                    }}
+                    onChange={(e) => setTermInYears(Number(e.target.value))}
                     type="number"
                     placeholder="e.g.: 9"
                     step="0.5"
@@ -361,7 +369,7 @@ function CompoundInterestCalculator() {
                 <th className="text-center px-3">Date</th>
                 <th className="text-right px-3">Partial Balance</th>
                 <th className="text-right px-3">Monthly Contribution</th>
-                {annualContribution > 0 && (
+                {hasAnnualContribution && (
                   <th className="text-right px-3">Annual Contribution</th>
                 )}
                 <th className="text-right px-3">Total</th>
@@ -382,7 +390,7 @@ function CompoundInterestCalculator() {
                   <td className="text-right px-3">
                     {formatToCurrency(position.monthlyContribution)}
                   </td>
-                  {annualContribution > 0 && (
+                  {hasAnnualContribution && (
                     <td className="text-right px-3">
                       {formatToCurrency(position.annualContribution ?? null)}
                     </td>
