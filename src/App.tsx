@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import InputComponent from "./components/InputComponent";
 import SelectComponent from "./components/SelectComponent";
-import type { FormData } from "./urlState";
+import { buildPositions } from "./positions";
 import {
   MAX_TERM_IN_MONTHS,
   annualReturnFrom,
@@ -13,12 +13,6 @@ import {
   yearsToMonths,
 } from "./urlState";
 import { readStoredTheme, storeTheme } from "./theme";
-
-const addMonths = (date: Date, months: number): Date => {
-  const next = new Date(date);
-  next.setMonth(next.getMonth() + months);
-  return next;
-};
 
 const formatMonthYear = (date: Date): string => {
   const month = date.toLocaleDateString(navigator.language, { month: "short" });
@@ -34,58 +28,6 @@ const monthNames = Array.from({ length: 12 }, (_, i) =>
 
 const iconButtonClassName =
   "flex items-center justify-center p-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-gray-50 dark:focus:ring-offset-gray-900";
-
-interface Position {
-  date: Date;
-  partialBalance: number;
-  monthlyContribution: number;
-  annualContribution: number;
-}
-
-function buildPositions(formData: FormData): Position[] {
-  const {
-    startDate,
-    initialValue,
-    monthlyContribution,
-    annualMonthlyContributionAdjustment,
-    annualContribution,
-    annualContributionMonth,
-    monthlyReturn,
-    termInMonths,
-  } = formData;
-  const positions: Position[] = [
-    {
-      date: startDate,
-      partialBalance: initialValue,
-      monthlyContribution,
-      annualContribution: 0,
-    },
-  ];
-  for (let index = 0; index < termInMonths; index++) {
-    const previous = positions[index];
-    const date = addMonths(previous.date, 1);
-    const partialBalance =
-      (previous.partialBalance +
-        previous.monthlyContribution +
-        (previous.annualContribution || 0)) *
-      (1 + monthlyReturn);
-    const currentMonthlyContribution =
-      previous.date.getFullYear() === date.getFullYear()
-        ? previous.monthlyContribution
-        : previous.monthlyContribution *
-          (1 + annualMonthlyContributionAdjustment);
-    positions.push({
-      date,
-      partialBalance,
-      monthlyContribution: currentMonthlyContribution,
-      annualContribution:
-        annualContribution > 0 && date.getMonth() === annualContributionMonth
-          ? annualContribution
-          : 0,
-    });
-  }
-  return positions;
-}
 
 function formatToCurrency(value: number | null) {
   if (!value) {
@@ -134,6 +76,7 @@ function CompoundInterestCalculator() {
 
   const termInYears = monthsToYears(formData.termInMonths);
   const hasAnnualContribution = formData.annualContribution > 0;
+  const hasMonthlyAdjustment = formData.monthlyContributionAdjustment !== 0;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 font-mono">
@@ -260,18 +203,27 @@ function CompoundInterestCalculator() {
                   />
                   <InputComponent
                     label="Annual Adjustment"
-                    value={formData.annualMonthlyContributionAdjustment}
+                    value={formData.monthlyContributionAdjustment}
                     onChange={(e) =>
                       updateFields({
-                        annualMonthlyContributionAdjustment: Number(
-                          e.target.value,
-                        ),
+                        monthlyContributionAdjustment: Number(e.target.value),
                       })
                     }
                     type="number"
                     placeholder="e.g.: 0.1"
                     step="any"
                     min="-1"
+                  />
+                  <SelectComponent
+                    label="Adjustment Month"
+                    value={formData.monthlyContributionAdjustmentMonth}
+                    onChange={(value) =>
+                      updateFields({
+                        monthlyContributionAdjustmentMonth: value,
+                      })
+                    }
+                    options={monthNames}
+                    disabled={!hasMonthlyAdjustment}
                   />
                 </div>
 

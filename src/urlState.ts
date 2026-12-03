@@ -16,7 +16,8 @@ export const formDataSchema = z.object({
   startDate: z.date(),
   initialValue: nonNegativeSchema,
   monthlyContribution: nonNegativeSchema,
-  annualMonthlyContributionAdjustment: adjustmentSchema,
+  monthlyContributionAdjustment: adjustmentSchema,
+  monthlyContributionAdjustmentMonth: monthIndexSchema,
   annualContribution: nonNegativeSchema,
   annualContributionMonth: monthIndexSchema,
   returnInputMode: returnInputModeSchema,
@@ -32,7 +33,8 @@ export type FormPatch = Partial<FormData>;
 const NUMERIC_FIELDS = [
   "initialValue",
   "monthlyContribution",
-  "annualMonthlyContributionAdjustment",
+  "monthlyContributionAdjustment",
+  "monthlyContributionAdjustmentMonth",
   "annualContribution",
   "annualContributionMonth",
   "termInMonths",
@@ -71,7 +73,8 @@ export function getDefaultFormData(): FormData {
     startDate: startOfToday(),
     initialValue: 1000000,
     monthlyContribution: 10000,
-    annualMonthlyContributionAdjustment: 0.1,
+    monthlyContributionAdjustment: 0.1,
+    monthlyContributionAdjustmentMonth: 0,
     annualContribution: 0,
     annualContributionMonth: 2,
     returnInputMode: "monthly",
@@ -122,9 +125,12 @@ function createSearchSchema(defaults: FormData) {
     monthlyContribution: finiteNumberFromSearch
       .pipe(nonNegativeSchema)
       .catch(defaults.monthlyContribution),
-    annualMonthlyContributionAdjustment: finiteNumberFromSearch
+    monthlyContributionAdjustment: finiteNumberFromSearch
       .pipe(adjustmentSchema)
-      .catch(defaults.annualMonthlyContributionAdjustment),
+      .catch(defaults.monthlyContributionAdjustment),
+    monthlyContributionAdjustmentMonth: finiteNumberFromSearch
+      .pipe(monthIndexSchema)
+      .catch(defaults.monthlyContributionAdjustmentMonth),
     annualContribution: finiteNumberFromSearch
       .pipe(nonNegativeSchema)
       .catch(defaults.annualContribution),
@@ -163,6 +169,21 @@ function withReturnMode(
   };
 }
 
+const LEGACY_PARAM_ALIASES: Record<string, FormField> = {
+  annualMonthlyContributionAdjustment: "monthlyContributionAdjustment",
+};
+
+function readParam(params: URLSearchParams, field: FormField): string | null {
+  const direct = params.get(field);
+  if (direct !== null) {
+    return direct;
+  }
+  const legacy = Object.keys(LEGACY_PARAM_ALIASES).find(
+    (alias) => LEGACY_PARAM_ALIASES[alias] === field,
+  );
+  return legacy ? params.get(legacy) : null;
+}
+
 export function parseFormDataFromSearch(search: string): FormData {
   const params = new URLSearchParams(
     search.startsWith("?") ? search.slice(1) : search,
@@ -170,7 +191,7 @@ export function parseFormDataFromSearch(search: string): FormData {
   const defaults = getDefaultFormData();
   const raw = Object.fromEntries(
     ["startDate", ...NUMERIC_FIELDS, "monthlyReturn", "annualReturn"].map(
-      (field) => [field, params.get(field)],
+      (field) => [field, readParam(params, field as FormField)],
     ),
   );
   const searchForm = createSearchSchema(defaults).parse(raw);
