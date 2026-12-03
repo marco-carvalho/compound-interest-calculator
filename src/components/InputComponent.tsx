@@ -9,6 +9,8 @@ interface InputComponentProps {
   type?: string;
   placeholder?: string;
   step?: string;
+  min?: string;
+  max?: string;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -19,6 +21,8 @@ function InputComponent({
   type = "text",
   placeholder = "",
   step = "",
+  min = "0",
+  max,
   onChange,
 }: InputComponentProps) {
   const id = useId();
@@ -40,7 +44,8 @@ function InputComponent({
         type={type}
         placeholder={placeholder}
         step={step}
-        min="0"
+        min={min}
+        max={max}
       />
     </div>
   );

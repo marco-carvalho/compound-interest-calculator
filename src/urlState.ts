@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 
-const monthIndexSchema = z.number().int().min(0).max(11);
+export const MAX_TERM_IN_MONTHS = 1200;
+const MONTHS_PER_YEAR = 12;
+const MONTH_INDEX_MAX = 11;
+
+const monthIndexSchema = z.number().int().min(0).max(MONTH_INDEX_MAX);
 const nonNegativeSchema = z.number().finite().min(0);
 const adjustmentSchema = z.number().finite().min(-1);
 const returnSchema = z.number().finite().min(-1);
-const termSchema = z.number().int().min(0);
+const termSchema = z.number().int().min(0).max(MAX_TERM_IN_MONTHS);
 const returnInputModeSchema = z.enum(["monthly", "annual"]);
 
 export const formDataSchema = z.object({
+  startDate: z.date(),
   initialValue: nonNegativeSchema,
   monthlyContribution: nonNegativeSchema,
   annualMonthlyContributionAdjustment: adjustmentSchema,
   annualContribution: nonNegativeSchema,
   annualContributionMonth: monthIndexSchema,
-  annualYearlyContributionAdjustment: adjustmentSchema,
   returnInputMode: returnInputModeSchema,
   monthlyReturn: returnSchema,
   annualReturn: returnSchema,
@@ -25,32 +29,51 @@ export type FormData = z.infer<typeof formDataSchema>;
 export type FormField = keyof FormData;
 export type FormPatch = Partial<FormData>;
 
-const NUMERIC_FIELDS: readonly FormField[] = [
+const NUMERIC_FIELDS = [
   "initialValue",
   "monthlyContribution",
   "annualMonthlyContributionAdjustment",
   "annualContribution",
   "annualContributionMonth",
-  "annualYearlyContributionAdjustment",
   "termInMonths",
-];
+] as const satisfies readonly FormField[];
 
 export function annualReturnFrom(monthlyReturn: number): number {
-  return Math.pow(1 + monthlyReturn, 12) - 1;
+  return Math.pow(1 + monthlyReturn, MONTHS_PER_YEAR) - 1;
 }
 
 export function monthlyReturnFrom(annualReturn: number): number {
-  return Math.pow(1 + annualReturn, 1 / 12) - 1;
+  return Math.pow(1 + annualReturn, 1 / MONTHS_PER_YEAR) - 1;
+}
+
+export function monthsToYears(termInMonths: number): number {
+  return Number((termInMonths / MONTHS_PER_YEAR).toFixed(2));
+}
+
+export function yearsToMonths(termInYears: number): number {
+  return Math.round(termInYears * MONTHS_PER_YEAR);
+}
+
+export function clampTermInMonths(termInMonths: number): number {
+  if (!Number.isFinite(termInMonths)) {
+    return 0;
+  }
+  return Math.min(Math.max(Math.round(termInMonths), 0), MAX_TERM_IN_MONTHS);
+}
+
+function startOfToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 export function getDefaultFormData(): FormData {
   return formDataSchema.parse({
+    startDate: startOfToday(),
     initialValue: 1000000,
     monthlyContribution: 10000,
     annualMonthlyContributionAdjustment: 0.1,
     annualContribution: 0,
     annualContributionMonth: 2,
-    annualYearlyContributionAdjustment: 0.1,
     returnInputMode: "monthly",
     monthlyReturn: 0.01,
     annualReturn: annualReturnFrom(0.01),
@@ -63,8 +86,36 @@ const finiteNumberFromSearch = z
   .transform((raw) => Number(raw))
   .pipe(z.number().finite());
 
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+export function formatDateParam(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+const dateFromSearch = z.string().transform((raw, ctx) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (!match) {
+    ctx.addIssue({ code: "custom", message: "invalid date" });
+    return z.NEVER;
+  }
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(year, month - 1, day);
+  const isExactDate =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day;
+  if (!isExactDate) {
+    ctx.addIssue({ code: "custom", message: "invalid date" });
+    return z.NEVER;
+  }
+  return date;
+});
+
 function createSearchSchema(defaults: FormData) {
   return z.object({
+    startDate: dateFromSearch.catch(defaults.startDate),
     initialValue: finiteNumberFromSearch
       .pipe(nonNegativeSchema)
       .catch(defaults.initialValue),
@@ -80,9 +131,6 @@ function createSearchSchema(defaults: FormData) {
     annualContributionMonth: finiteNumberFromSearch
       .pipe(monthIndexSchema)
       .catch(defaults.annualContributionMonth),
-    annualYearlyContributionAdjustment: finiteNumberFromSearch
-      .pipe(adjustmentSchema)
-      .catch(defaults.annualYearlyContributionAdjustment),
     monthlyReturn: finiteNumberFromSearch
       .pipe(returnSchema)
       .catch(defaults.monthlyReturn),
@@ -121,10 +169,9 @@ export function parseFormDataFromSearch(search: string): FormData {
   );
   const defaults = getDefaultFormData();
   const raw = Object.fromEntries(
-    [...NUMERIC_FIELDS, "monthlyReturn", "annualReturn"].map((field) => [
-      field,
-      params.get(field),
-    ]),
+    ["startDate", ...NUMERIC_FIELDS, "monthlyReturn", "annualReturn"].map(
+      (field) => [field, params.get(field)],
+    ),
   );
   const searchForm = createSearchSchema(defaults).parse(raw);
   return withReturnMode(searchForm, params);
@@ -133,6 +180,9 @@ export function parseFormDataFromSearch(search: string): FormData {
 export function serializeFormData(form: FormData): string {
   const defaults = getDefaultFormData();
   const params = new URLSearchParams();
+  if (form.startDate.getTime() !== defaults.startDate.getTime()) {
+    params.set("startDate", formatDateParam(form.startDate));
+  }
   NUMERIC_FIELDS.forEach((field) => {
     if (form[field] !== defaults[field]) {
       params.set(field, String(form[field]));

@@ -3,7 +3,7 @@
   <head>
     <script>
       (function () {
-        var t = localStorage.getItem("compound-interest-calculator-theme");
+        var t = localStorage.getItem("%THEME_STORAGE_KEY%");
         if (t !== "dark" && t !== "light")
           t = window.matchMedia("(prefers-color-scheme: dark)").matches
             ? "dark"
