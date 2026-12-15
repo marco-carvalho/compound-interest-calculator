@@ -31,7 +31,7 @@
     "@vitejs/plugin-react": "6.0.4",
     "oxlint": "1.75.0",
     "oxlint-tsgolint": "7.0.2009",
-    "prettier": "3.8.1",
+    "prettier": "3.10.2",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.2",
     "vite": "8.2.0",
