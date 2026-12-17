@@ -212,9 +212,7 @@ export function replaceUrlSearch(search: string): void {
 
 const formUrlStateSchema = z.object({
   formData: formDataSchema,
-  updateFields: z.custom<(patch: FormPatch) => void>(
-    (value) => typeof value === "function",
-  ),
+  updateFields: z.custom<(patch: FormPatch) => void>(),
 });
 
 type FormUrlState = z.infer<typeof formUrlStateSchema>;

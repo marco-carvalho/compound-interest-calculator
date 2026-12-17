@@ -8,9 +8,7 @@ const selectComponentPropsSchema = z.object({
   value: z.number(),
   disabled: z.boolean().optional(),
   options: z.array(z.string()),
-  onChange: z.custom<(value: number) => void>(
-    (value) => typeof value === "function",
-  ),
+  onChange: z.custom<(value: number) => void>(),
 });
 
 type SelectComponentProps = z.infer<typeof selectComponentPropsSchema>;

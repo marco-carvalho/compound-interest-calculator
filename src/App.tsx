@@ -317,51 +317,49 @@ function CompoundInterestCalculator() {
           </Dialog.Portal>
         </Dialog.Root>
 
-        {positions.length > 0 && (
-          <table className="table-auto w-full text-gray-900 dark:text-gray-100">
-            <thead>
-              <tr className="border-b border-black dark:border-gray-500">
-                <th className="text-center px-3">Date</th>
-                <th className="text-right px-3">Partial Balance</th>
-                <th className="text-right px-3">Monthly Contribution</th>
+        <table className="table-auto w-full text-gray-900 dark:text-gray-100">
+          <thead>
+            <tr className="border-b border-black dark:border-gray-500">
+              <th className="text-center px-3">Date</th>
+              <th className="text-right px-3">Partial Balance</th>
+              <th className="text-right px-3">Monthly Contribution</th>
+              {hasAnnualContribution && (
+                <th className="text-right px-3">Annual Contribution</th>
+              )}
+              <th className="text-right px-3">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {positions.map((position, index) => (
+              <tr
+                key={index}
+                className={`border-b border-gray-200 dark:border-gray-700 hover:bg-gray-400 dark:hover:bg-gray-600 ${index % 2 === 0 ? "bg-gray-200 dark:bg-gray-800" : "bg-white dark:bg-gray-900"}`}
+              >
+                <td className="text-center lowercase px-3">
+                  {formatMonthYear(position.date)}
+                </td>
+                <td className="text-right px-3">
+                  {formatToCurrency(position.partialBalance)}
+                </td>
+                <td className="text-right px-3">
+                  {formatToCurrency(position.monthlyContribution)}
+                </td>
                 {hasAnnualContribution && (
-                  <th className="text-right px-3">Annual Contribution</th>
+                  <td className="text-right px-3">
+                    {formatToCurrency(position.annualContribution)}
+                  </td>
                 )}
-                <th className="text-right px-3">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {positions.map((position, index) => (
-                <tr
-                  key={index}
-                  className={`border-b border-gray-200 dark:border-gray-700 hover:bg-gray-400 dark:hover:bg-gray-600 ${index % 2 === 0 ? "bg-gray-200 dark:bg-gray-800" : "bg-white dark:bg-gray-900"}`}
-                >
-                  <td className="text-center lowercase px-3">
-                    {formatMonthYear(position.date)}
-                  </td>
-                  <td className="text-right px-3">
-                    {formatToCurrency(position.partialBalance)}
-                  </td>
-                  <td className="text-right px-3">
-                    {formatToCurrency(position.monthlyContribution)}
-                  </td>
-                  {hasAnnualContribution && (
-                    <td className="text-right px-3">
-                      {formatToCurrency(position.annualContribution ?? null)}
-                    </td>
+                <td className="text-right px-3">
+                  {formatToCurrency(
+                    position.partialBalance +
+                      position.monthlyContribution +
+                      (position.annualContribution || 0),
                   )}
-                  <td className="text-right px-3">
-                    {formatToCurrency(
-                      position.partialBalance +
-                        position.monthlyContribution +
-                        (position.annualContribution || 0),
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
