@@ -14,11 +14,11 @@ runs:
       shell: bash
     - run: npm run format:check
       shell: bash
+    - run: npx playwright install --with-deps chromium
+      shell: bash
     - run: npm test
       shell: bash
     - run: npm run build
-      shell: bash
-    - run: npx playwright install --with-deps chromium
       shell: bash
     - run: npm run test:e2e
       shell: bash

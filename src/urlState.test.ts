@@ -146,6 +146,12 @@ describe("serializeFormData", () => {
     const annual = parseFormDataFromSearch("?annualReturn=0.12");
     expect(serializeFormData(annual)).toBe("annualReturn=0.12");
   });
+
+  it("omits the annual return when it equals the default", () => {
+    expect(
+      serializeFormData({ ...getDefaultFormData(), returnInputMode: "annual" }),
+    ).toBe("");
+  });
 });
 
 describe("clampTermInMonths", () => {
