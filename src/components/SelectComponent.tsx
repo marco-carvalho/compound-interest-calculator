@@ -1,7 +1,7 @@
-import { useId } from "react";
-import * as Label from "@radix-ui/react-label";
-import * as Select from "@radix-ui/react-select";
-import { z } from "zod";
+import { useId } from 'react'
+import * as Label from '@radix-ui/react-label'
+import * as Select from '@radix-ui/react-select'
+import { z } from 'zod'
 
 const selectComponentPropsSchema = z.object({
   label: z.string(),
@@ -9,9 +9,9 @@ const selectComponentPropsSchema = z.object({
   disabled: z.boolean().optional(),
   options: z.array(z.string()),
   onChange: z.custom<(value: number) => void>(),
-});
+})
 
-type SelectComponentProps = z.infer<typeof selectComponentPropsSchema>;
+type SelectComponentProps = z.infer<typeof selectComponentPropsSchema>
 
 function SelectComponent({
   label,
@@ -20,7 +20,7 @@ function SelectComponent({
   options,
   onChange,
 }: SelectComponentProps) {
-  const id = useId();
+  const id = useId()
 
   return (
     <div>
@@ -37,7 +37,7 @@ function SelectComponent({
       >
         <Select.Trigger
           id={id}
-          className={`h-6 border-b w-full focus:outline-none text-left text-gray-500 dark:text-gray-400 bg-transparent inline-flex items-center justify-between ${disabled ? "bg-gray-300 dark:bg-gray-600 border-red-500" : "border-green-500"}`}
+          className={`h-6 border-b w-full focus:outline-none text-left text-gray-500 dark:text-gray-400 bg-transparent inline-flex items-center justify-between ${disabled ? 'bg-gray-300 dark:bg-gray-600 border-red-500' : 'border-green-500'}`}
         >
           <Select.Value />
         </Select.Trigger>
@@ -68,7 +68,7 @@ function SelectComponent({
         </Select.Portal>
       </Select.Root>
     </div>
-  );
+  )
 }
 
-export default SelectComponent;
+export default SelectComponent

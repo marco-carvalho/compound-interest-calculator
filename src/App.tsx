@@ -1,8 +1,8 @@
-import { useMemo, useState, useEffect } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import InputComponent from "./components/InputComponent";
-import SelectComponent from "./components/SelectComponent";
-import { buildPositions } from "./positions";
+import { useMemo, useState, useEffect } from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
+import InputComponent from './components/InputComponent'
+import SelectComponent from './components/SelectComponent'
+import { buildPositions } from './positions'
 import {
   MAX_TERM_IN_MONTHS,
   annualReturnFrom,
@@ -11,74 +11,74 @@ import {
   monthlyReturnFrom,
   useFormUrlState,
   yearsToMonths,
-} from "./urlState";
-import { readStoredTheme, storeTheme } from "./theme";
+} from './urlState'
+import { readStoredTheme, storeTheme } from './theme'
 
 const formatMonthYear = (date: Temporal.PlainDate): string => {
   const month = date
-    .toLocaleString(navigator.language, { month: "short" })
-    .toLowerCase();
-  const year = String(date.year).slice(-2);
-  return `${month}/${year}`;
-};
+    .toLocaleString(navigator.language, { month: 'short' })
+    .toLowerCase()
+  const year = String(date.year).slice(-2)
+  return `${month}/${year}`
+}
 
 const monthNames = Array.from({ length: 12 }, (_, index) =>
   Temporal.PlainDate.from({ year: 2000, month: index + 1, day: 1 })
-    .toLocaleString(navigator.language, { month: "long" })
+    .toLocaleString(navigator.language, { month: 'long' })
     .toLowerCase(),
-);
+)
 
 const iconButtonClassName =
-  "flex items-center justify-center p-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-gray-50 dark:focus:ring-offset-gray-900";
+  'flex items-center justify-center p-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-gray-50 dark:focus:ring-offset-gray-900'
 
 function formatToCurrency(value: number | null) {
   if (!value) {
-    return null;
+    return null
   }
   return value.toLocaleString(navigator.language, {
-    notation: "compact",
+    notation: 'compact',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  });
+  })
 }
 
 function getInitialTheme(): boolean {
-  const stored = readStoredTheme();
+  const stored = readStoredTheme()
   if (stored) {
-    return stored === "dark";
+    return stored === 'dark'
   }
-  return document.documentElement.classList.contains("dark");
+  return document.documentElement.classList.contains('dark')
 }
 
 function CompoundInterestCalculator() {
-  const [isDark, setIsDark] = useState<boolean>(getInitialTheme);
-  const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
-  const { formData, updateFields } = useFormUrlState();
+  const [isDark, setIsDark] = useState<boolean>(getInitialTheme)
+  const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false)
+  const { formData, updateFields } = useFormUrlState()
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDark);
-    storeTheme(isDark ? "dark" : "light");
-  }, [isDark]);
+    document.documentElement.classList.toggle('dark', isDark)
+    storeTheme(isDark ? 'dark' : 'light')
+  }, [isDark])
 
-  const positions = useMemo(() => buildPositions(formData), [formData]);
+  const positions = useMemo(() => buildPositions(formData), [formData])
 
   const setMonthlyReturn = (value: number) =>
     updateFields({
-      returnInputMode: "monthly",
+      returnInputMode: 'monthly',
       monthlyReturn: value,
       annualReturn: annualReturnFrom(value),
-    });
+    })
 
   const setAnnualReturn = (value: number) =>
     updateFields({
-      returnInputMode: "annual",
+      returnInputMode: 'annual',
       annualReturn: value,
       monthlyReturn: monthlyReturnFrom(value),
-    });
+    })
 
-  const termInYears = monthsToYears(formData.termInMonths);
-  const hasAnnualContribution = formData.annualContribution > 0;
-  const hasMonthlyAdjustment = formData.monthlyContributionAdjustment !== 0;
+  const termInYears = monthsToYears(formData.termInMonths)
+  const hasAnnualContribution = formData.annualContribution > 0
+  const hasMonthlyAdjustment = formData.monthlyContributionAdjustment !== 0
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 font-mono">
@@ -93,9 +93,9 @@ function CompoundInterestCalculator() {
                 type="button"
                 onClick={() => setIsDark((prev) => !prev)}
                 className={iconButtonClassName}
-                title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                 aria-label={
-                  isDark ? "Switch to light mode" : "Switch to dark mode"
+                  isDark ? 'Switch to light mode' : 'Switch to dark mode'
                 }
               >
                 {isDark ? (
@@ -131,8 +131,8 @@ function CompoundInterestCalculator() {
                 <button
                   type="button"
                   className={iconButtonClassName}
-                  title={isDrawerOpen ? "Close options" : "Open options"}
-                  aria-label={isDrawerOpen ? "Close options" : "Open options"}
+                  title={isDrawerOpen ? 'Close options' : 'Open options'}
+                  aria-label={isDrawerOpen ? 'Close options' : 'Open options'}
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -333,7 +333,7 @@ function CompoundInterestCalculator() {
             {positions.map((position, index) => (
               <tr
                 key={index}
-                className={`border-b border-gray-200 dark:border-gray-700 hover:bg-gray-400 dark:hover:bg-gray-600 ${index % 2 === 0 ? "bg-gray-200 dark:bg-gray-800" : "bg-white dark:bg-gray-900"}`}
+                className={`border-b border-gray-200 dark:border-gray-700 hover:bg-gray-400 dark:hover:bg-gray-600 ${index % 2 === 0 ? 'bg-gray-200 dark:bg-gray-800' : 'bg-white dark:bg-gray-900'}`}
               >
                 <td className="text-center lowercase px-3">
                   {formatMonthYear(position.date)}
@@ -362,7 +362,7 @@ function CompoundInterestCalculator() {
         </table>
       </div>
     </div>
-  );
+  )
 }
 
-export default CompoundInterestCalculator;
+export default CompoundInterestCalculator

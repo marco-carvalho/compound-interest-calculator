@@ -1,7 +1,7 @@
-import { useId } from "react";
-import type { ChangeEvent } from "react";
-import * as Label from "@radix-ui/react-label";
-import { z } from "zod";
+import { useId } from 'react'
+import type { ChangeEvent } from 'react'
+import * as Label from '@radix-ui/react-label'
+import { z } from 'zod'
 
 const inputComponentPropsSchema = z.object({
   label: z.string(),
@@ -12,21 +12,21 @@ const inputComponentPropsSchema = z.object({
   min: z.string().optional(),
   max: z.string().optional(),
   onChange: z.custom<(e: ChangeEvent<HTMLInputElement>) => void>(),
-});
+})
 
-type InputComponentProps = z.infer<typeof inputComponentPropsSchema>;
+type InputComponentProps = z.infer<typeof inputComponentPropsSchema>
 
 function InputComponent({
   label,
   value,
-  type = "text",
-  placeholder = "",
-  step = "",
-  min = "0",
+  type = 'text',
+  placeholder = '',
+  step = '',
+  min = '0',
   max,
   onChange,
 }: InputComponentProps) {
-  const id = useId();
+  const id = useId()
 
   return (
     <div>
@@ -48,7 +48,7 @@ function InputComponent({
         max={max}
       />
     </div>
-  );
+  )
 }
 
-export default InputComponent;
+export default InputComponent

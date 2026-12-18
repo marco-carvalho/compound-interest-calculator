@@ -1,23 +1,23 @@
-import { z } from "zod";
-import type { FormData } from "./urlState";
+import { z } from 'zod'
+import type { FormData } from './urlState'
 
 export const positionSchema = z.object({
   date: z.instanceof(Temporal.PlainDate),
   partialBalance: z.number(),
   monthlyContribution: z.number(),
   annualContribution: z.number(),
-});
+})
 
-export type Position = z.infer<typeof positionSchema>;
+export type Position = z.infer<typeof positionSchema>
 
 const monthlyContributionArgsSchema = z.object({
   previous: z.number(),
   month: z.number().int().min(0).max(11),
   adjustmentMonth: z.number().int().min(0).max(11),
   adjustment: z.number(),
-});
+})
 
-type MonthlyContributionArgs = z.infer<typeof monthlyContributionArgsSchema>;
+type MonthlyContributionArgs = z.infer<typeof monthlyContributionArgsSchema>
 
 function resolveMonthlyContribution({
   previous,
@@ -26,18 +26,18 @@ function resolveMonthlyContribution({
   adjustment,
 }: MonthlyContributionArgs): number {
   if (month !== adjustmentMonth) {
-    return previous;
+    return previous
   }
-  return previous * (1 + adjustment);
+  return previous * (1 + adjustment)
 }
 
 const annualContributionArgsSchema = z.object({
   amount: z.number(),
   month: z.number().int().min(0).max(11),
   contributionMonth: z.number().int().min(0).max(11),
-});
+})
 
-type AnnualContributionArgs = z.infer<typeof annualContributionArgsSchema>;
+type AnnualContributionArgs = z.infer<typeof annualContributionArgsSchema>
 
 function resolveAnnualContribution({
   amount,
@@ -45,13 +45,13 @@ function resolveAnnualContribution({
   contributionMonth,
 }: AnnualContributionArgs): number {
   if (amount <= 0 || month !== contributionMonth) {
-    return 0;
+    return 0
   }
-  return amount;
+  return amount
 }
 
 function toMonthIndex(date: Temporal.PlainDate): number {
-  return date.month - 1;
+  return date.month - 1
 }
 
 export function buildPositions(formData: FormData): Position[] {
@@ -65,7 +65,7 @@ export function buildPositions(formData: FormData): Position[] {
     annualContributionMonth,
     monthlyReturn,
     termInMonths,
-  } = formData;
+  } = formData
   const positions: Position[] = [
     {
       date: startDate,
@@ -73,15 +73,15 @@ export function buildPositions(formData: FormData): Position[] {
       monthlyContribution,
       annualContribution: 0,
     },
-  ];
+  ]
   for (let index = 0; index < termInMonths; index++) {
-    const previous = positions[index];
-    const date = startDate.add({ months: index + 1 });
+    const previous = positions[index]
+    const date = startDate.add({ months: index + 1 })
     const partialBalance =
       (previous.partialBalance +
         previous.monthlyContribution +
         previous.annualContribution) *
-      (1 + monthlyReturn);
+      (1 + monthlyReturn)
     positions.push({
       date,
       partialBalance,
@@ -96,7 +96,7 @@ export function buildPositions(formData: FormData): Position[] {
         month: toMonthIndex(date),
         contributionMonth: annualContributionMonth,
       }),
-    });
+    })
   }
-  return positions;
+  return positions
 }
